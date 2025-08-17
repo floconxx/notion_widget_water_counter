@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Water Counter Widget</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f0f2f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .counter-container {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 300px;
+      margin-bottom: 20px;
+    }
+
+    .counter-container h2 {
+      margin: 0;
+      font-size: 20px;
+      color: #0077cc;
+    }
+
+    .counter-value {
+      font-size: 24px;
+      font-weight: bold;
+      margin: 0 15px;
+    }
+
+    .counter-buttons button {
+      font-size: 18px;
+      padding: 8px 12px;
+      margin: 0 5px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .counter-buttons button:hover {
+      background: #0077cc;
+      color: white;
+    }
+
+    .chart-container {
+      width: 100%;
+      max-width: 600px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <!-- Rectangle du compteur -->
+  <div class="counter-container">
+    <h2>Water</h2>
+    <div class="counter-buttons">
+      <button id="decrement">-</button>
+      <span id="counter" class="counter-value">0</span>
+      <button id="increment">+</button>
+    </div>
+  </div>
+
+  <!-- Rectangle du graphique -->
+  <div class="chart-container">
+    <canvas id="counterChart"></canvas>
+  </div>
+
+  <script>
+    // --- Variables globales ---
+    const counterEl = document.getElementById("counter");
+    let counter = 0;
+
+    // Récupère les données sauvegardées
+    const savedData = JSON.parse(localStorage.getItem("waterData")) || {};
+    const today = new Date().toISOString().split("T")[0]; // ex: "2025-08-17"
+
+    // Si pas de compteur pour aujourd'hui, on reset
+    if (!savedData[today]) {
+      savedData[today] = 0;
+      localStorage.setItem("waterData", JSON.stringify(savedData));
+    }
+    counter = savedData[today];
+    counterEl.textContent = counter;
+
+    // Préparation des données pour Chart.js
+    const labels = Object.keys(savedData);
+    const dataValues = Object.values(savedData);
+
+    const ctx = document.getElementById("counterChart").getContext("2d");
+    const chart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [{
+          label: "Consommation",
+          data: dataValues,
+          fill: true,
+          borderColor: "#0077cc",
+          backgroundColor: "rgba(0, 119, 204, 0.2)",
+          tension: 0.3,
+          pointRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: { beginAtZero: true }
+        }
+      }
+    });
+
+    // --- Gestion des boutons ---
+    document.getElementById("increment").addEventListener("click", () => {
+      counter++;
+      updateCounter();
+    });
+
+    document.getElementById("decrement").addEventListener("click", () => {
+      if (counter > 0) counter--;
+      updateCounter();
+    });
+
+    function updateCounter() {
+      counterEl.textContent = counter;
+      savedData[today] = counter;
+      localStorage.setItem("waterData", JSON.stringify(savedData));
+
+      // Met à jour le graphique
+      const index = chart.data.labels.indexOf(today);
+      if (index === -1) {
+        chart.data.labels.push(today);
+        chart.data.datasets[0].data.push(counter);
+      } else {
+        chart.data.datasets[0].data[index] = counter;
+      }
+      chart.update();
+    }
+  </script>
+</body>
+</html>
